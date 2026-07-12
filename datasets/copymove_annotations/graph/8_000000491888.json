@@ -1,0 +1,20 @@
+[
+    {
+        "State": 0,
+        "Name": "Ground Truth",
+        "Property": {
+            "Path": "MSCOCO/images/train2017/000000491888.jpg"
+        }
+    },
+    {
+        "State": 1,
+        "Name": "Copy and Move",
+        "Property": {
+            "Copied part mask": "copymove/donor_mask/8_000000491888.tif",
+            "Translation": "(459,313)",
+            "Scale": "(1,1)",
+            "Rotation": 0,
+            "Mask feathering": 3
+        }
+    }
+]

@@ -1,0 +1,22 @@
+# Visual Forensics AI - Requirements
+# Core
+streamlit>=1.28.0
+numpy>=1.24.0
+Pillow>=10.0.0
+matplotlib>=3.7.0
+
+# Computer Vision
+opencv-python-headless>=4.8.0
+
+# OCR - PaddleOCR (primary) and EasyOCR (fallback)
+paddlepaddle>=2.5.0
+paddleocr>=2.7.0
+easyocr>=1.7.0
+
+# Deep Learning
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Utilities
+scipy>=1.11.0
+scikit-image>=0.21.0
