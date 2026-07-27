@@ -40,9 +40,14 @@ logger = logging.getLogger(__name__)
 try:
     import torch
     import torch.nn as nn
+    import torch.nn.functional as F
     import torchvision.models as models
 
     class TamperSegNet(nn.Module):
+        """
+        UNet-style tamper segmentation network backed by a ResNet18 encoder.
+        Skip connections use F.interpolate to handle any spatial size safely.
+        """
         def __init__(self):
             super().__init__()
             try:
@@ -52,18 +57,18 @@ try:
                     self.backbone = models.resnet18(pretrained=True)
             except Exception:
                 self.backbone = models.resnet18(pretrained=False)
-            
+
             self.layer0 = nn.Sequential(
                 self.backbone.conv1,
                 self.backbone.bn1,
                 self.backbone.relu,
                 self.backbone.maxpool
             )
-            self.layer1 = self.backbone.layer1
-            self.layer2 = self.backbone.layer2
-            self.layer3 = self.backbone.layer3
-            self.layer4 = self.backbone.layer4
-            
+            self.layer1 = self.backbone.layer1   # out: 64  ch
+            self.layer2 = self.backbone.layer2   # out: 128 ch
+            self.layer3 = self.backbone.layer3   # out: 256 ch
+            self.layer4 = self.backbone.layer4   # out: 512 ch
+
             self.up1 = nn.ConvTranspose2d(512, 256, kernel_size=2, stride=2)
             self.conv1 = nn.Sequential(
                 nn.Conv2d(512, 256, kernel_size=3, padding=1),
@@ -90,36 +95,46 @@ try:
             )
             self.up_final = nn.ConvTranspose2d(32, 16, kernel_size=2, stride=2)
             self.final_conv = nn.Conv2d(16, 1, kernel_size=1)
-            
+
+        def _match_size(self, x: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+            """Interpolate x to match the spatial size of target if needed."""
+            if x.shape[2:] != target.shape[2:]:
+                x = F.interpolate(x, size=target.shape[2:],
+                                  mode="bilinear", align_corners=False)
+            return x
+
         def forward(self, x):
             x0 = self.layer0(x)
             x1 = self.layer1(x0)
             x2 = self.layer2(x1)
             x3 = self.layer3(x2)
             x4 = self.layer4(x3)
-            
+
             d1 = self.up1(x4)
+            d1 = self._match_size(d1, x3)        # ← size-safe skip
             d1 = torch.cat([d1, x3], dim=1)
             d1 = self.conv1(d1)
-            
+
             d2 = self.up2(d1)
+            d2 = self._match_size(d2, x2)        # ← size-safe skip
             d2 = torch.cat([d2, x2], dim=1)
             d2 = self.conv2(d2)
-            
+
             d3 = self.up3(d2)
+            d3 = self._match_size(d3, x1)        # ← size-safe skip
             d3 = torch.cat([d3, x1], dim=1)
             d3 = self.conv3(d3)
-            
+
             d4 = self.up4(d3)
             d4 = self.conv4(d4)
-            
+
             d5 = self.up_final(d4)
             out = self.final_conv(d5)
             return torch.sigmoid(out)
+
 except ImportError:
     class TamperSegNet:
         pass
-
 
 
 # ── Configuration ─────────────────────────────────────────────────────────────
@@ -273,39 +288,45 @@ def run_deep_tamper(preprocessed: Dict[str, np.ndarray]) -> Dict[str, Any]:
 
         if os.path.exists(weights_path):
             logger.info(f"[DeepTamper] Found supervised weights at {weights_path}. Running model inference.")
-            model = TamperSegNet().to(device)
-            model.load_state_dict(torch.load(weights_path, map_location=device))
-            model.eval()
+            try:
+                model = TamperSegNet().to(device)
+                state_dict = torch.load(weights_path, map_location=device)
+                model.load_state_dict(state_dict, strict=False)   # strict=False tolerates minor key mismatches
+                model.eval()
 
-            # Preprocess image for supervised inference
-            rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
-            input_size = 256
-            resized = cv2.resize(rgb, (input_size, input_size))
-            img_tensor = torch.from_numpy(resized.transpose(2, 0, 1)).float() / 255.0
-            
-            # Normalize with ImageNet stats
-            mean = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
-            std = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
-            img_tensor = (img_tensor - mean) / std
-            img_tensor = img_tensor.unsqueeze(0).to(device)
+                # Preprocess image for supervised inference
+                rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+                input_size = 256
+                resized = cv2.resize(rgb, (input_size, input_size))
+                img_tensor = torch.from_numpy(resized.transpose(2, 0, 1)).float() / 255.0
 
-            with torch.no_grad():
-                pred = model(img_tensor) # (1, 1, 256, 256)
-                pred = pred.squeeze(0).squeeze(0).cpu().numpy() # (256, 256)
+                # Normalize with ImageNet stats
+                mean = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
+                std  = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
+                img_tensor = (img_tensor - mean) / std
+                img_tensor = img_tensor.unsqueeze(0).to(device)
 
-            # Resize predicted mask back to original resolution
-            anomaly_map = cv2.resize(pred, (W, H))
-            score = float(np.percentile(anomaly_map, 95))
-            score = float(np.clip(score, 0, 1))
+                with torch.no_grad():
+                    pred = model(img_tensor)                     # (1, 1, H', W')
+                    pred = pred.squeeze(0).squeeze(0).cpu().numpy()  # (H', W')
 
-            logger.info(f"[DeepTamper] Score={score:.3f} | Method=Supervised_TamperSegNet")
-            return {
-                "anomaly_map": anomaly_map,
-                "score"      : score,
-                "method"     : "Supervised_TamperSegNet"
-            }
+                # Resize predicted mask back to original resolution
+                anomaly_map = cv2.resize(pred, (W, H))
+                anomaly_map = np.clip(anomaly_map, 0, 1).astype(np.float32)
+                score = float(np.percentile(anomaly_map, 95))
+                score = float(np.clip(score, 0, 1))
 
-        # Otherwise fallback to self-supervised ResNet34 + PCA
+                logger.info(f"[DeepTamper] Score={score:.3f} | Method=Supervised_TamperSegNet")
+                return {
+                    "anomaly_map": anomaly_map,
+                    "score"      : score,
+                    "method"     : "Supervised_TamperSegNet"
+                }
+            except Exception as model_err:
+                logger.warning(f"[DeepTamper] Supervised model failed ({model_err}), "
+                               "falling back to ResNet34+PCA.")
+
+        # ── Self-supervised fallback: ResNet34 + PCA ─────────────────────────
         model   = _build_encoder().to(device)
 
         # Extract patches
@@ -316,7 +337,7 @@ def run_deep_tamper(preprocessed: Dict[str, np.ndarray]) -> Dict[str, Any]:
         logger.info(f"[DeepTamper] Extracted {len(patch_imgs)} patches.")
 
         if len(patch_imgs) < PCA_COMPONENTS + 1:
-            return _fallback_anomaly_map(preprocessed) | {"method": "dft_fallback"}
+            return {**_fallback_anomaly_map(preprocessed), "method": "dft_fallback"}
 
         # Batch-wise feature extraction
         all_features = []
@@ -369,7 +390,7 @@ def run_deep_tamper(preprocessed: Dict[str, np.ndarray]) -> Dict[str, Any]:
 
     except ImportError as e:
         logger.warning(f"[DeepTamper] Missing dependency ({e}). Using DFT fallback.")
-        return _fallback_anomaly_map(preprocessed) | {"method": "dft_fallback"}
+        return {**_fallback_anomaly_map(preprocessed), "method": "dft_fallback"}
     except Exception as e:
         logger.error(f"[DeepTamper] Unexpected error: {e}. Using DFT fallback.")
-        return _fallback_anomaly_map(preprocessed) | {"method": "dft_fallback"}
+        return {**_fallback_anomaly_map(preprocessed), "method": "dft_fallback"}

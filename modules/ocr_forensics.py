@@ -38,10 +38,11 @@ W_COLOR      = 0.30
 ANOMALY_THRESHOLD = 0.40
 
 
-def _try_paddleocr(image_bgr: np.ndarray) -> Optional[List]:
+def _try_paddleocr(image_bgr: np.ndarray) -> Optional[Tuple[List, str]]:
     """
     Attempt OCR using PaddleOCR 3.x API.
-    Returns normalised list [{box, text, conf}] or None on failure.
+    Returns (parsed_list, engine_name) or None on failure.
+    parsed_list: [{box, text, conf}]
     """
     try:
         import os
@@ -80,60 +81,58 @@ def _try_paddleocr(image_bgr: np.ndarray) -> Optional[List]:
                 })
 
         logger.info(f"[OCR] PaddleOCR 3.x returned {len(parsed)} regions.")
-        return parsed if parsed else []
+        return parsed, "PaddleOCR"
 
     except Exception as e:
         logger.warning(f"[OCR] PaddleOCR failed: {e}")
         return None
 
 
-def _try_easyocr(image_bgr: np.ndarray) -> Optional[List]:
-    """Attempt OCR using EasyOCR. Returns normalised result list or None on failure."""
+def _try_easyocr(image_bgr: np.ndarray) -> Optional[Tuple[List, str]]:
+    """Attempt OCR using EasyOCR. Returns (parsed_list, engine_name) or None on failure."""
     try:
         import easyocr
         reader = easyocr.Reader(["en"], verbose=False)
         raw = reader.readtext(image_bgr)
-        # Normalize to PaddleOCR format: [[box, (text, conf)], ...]
-        results = []
+        parsed = []
         for (box, text, conf) in raw:
             # box is [[x1,y1],[x2,y2],[x3,y3],[x4,y4]]
             pts = [[int(p[0]), int(p[1])] for p in box]
-            results.append([pts, (text, float(conf))])
-        return results
+            parsed.append({
+                "box" : pts,
+                "text": str(text),
+                "conf": float(conf),
+            })
+        logger.info(f"[OCR] EasyOCR returned {len(parsed)} regions.")
+        return parsed, "EasyOCR"
     except Exception as e:
         logger.warning(f"[OCR] EasyOCR failed: {e}")
         return None
 
 
-def _run_ocr(image_bgr: np.ndarray) -> List[Dict]:
+def _run_ocr(image_bgr: np.ndarray) -> Tuple[List[Dict], str]:
     """
     Run OCR on the image using PaddleOCR first, EasyOCR as fallback.
 
-    Returns a list of dicts:
-      {
-        'box'    : [[x1,y1],[x2,y2],[x3,y3],[x4,y4]],
-        'text'   : str,
-        'conf'   : float (0-1),
-      }
+    Returns:
+        (detections, engine_name)
+        detections: list of dicts with keys 'box', 'text', 'conf'
     """
-    raw = _try_paddleocr(image_bgr)
-    engine = "PaddleOCR"
-    if raw is None:
-        raw = _try_easyocr(image_bgr)
-        engine = "EasyOCR"
-    if raw is None:
-        logger.error("[OCR] Both PaddleOCR and EasyOCR unavailable.")
-        return []
+    result = _try_paddleocr(image_bgr)
+    if result is not None:
+        parsed, engine = result
+        # Unified: already parsed as list of dicts — return as-is
+        logger.info(f"[OCR] Using {engine}. Detected {len(parsed)} regions.")
+        return parsed, engine
 
-    logger.info(f"[OCR] Using {engine}. Detected {len(raw)} regions.")
-    parsed = []
-    for item in raw:
-        try:
-            box, (text, conf) = item[0], item[1]
-            parsed.append({"box": box, "text": text, "conf": float(conf)})
-        except Exception:
-            continue
-    return parsed
+    result = _try_easyocr(image_bgr)
+    if result is not None:
+        parsed, engine = result
+        logger.info(f"[OCR] Using {engine}. Detected {len(parsed)} regions.")
+        return parsed, engine
+
+    logger.error("[OCR] Both PaddleOCR and EasyOCR unavailable.")
+    return [], "none"
 
 
 def _box_to_rect(box: List) -> Tuple[int, int, int, int]:
@@ -184,15 +183,8 @@ def run_ocr_forensics(
     gray       = preprocessed["gray"]
     H, W       = gray.shape[:2]
 
-    # ── Run OCR ────────────────────────────────────────────────────────────────
-    detections = _run_ocr(image_bgr)
-    engine     = "none"
-    if detections:
-        try:
-            from paddleocr import PaddleOCR
-            engine = "PaddleOCR"
-        except Exception:
-            engine = "EasyOCR"
+    # ── Run OCR — unified return: (list_of_dicts, engine_name) ─────────────────
+    detections, engine = _run_ocr(image_bgr)
 
     anomaly_map = np.zeros((H, W), dtype=np.float32)
 

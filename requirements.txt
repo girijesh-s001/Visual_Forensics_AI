@@ -17,6 +17,9 @@ easyocr>=1.7.0
 torch>=2.0.0
 torchvision>=0.15.0
 
+# Machine Learning (required for PCA anomaly detection in deep_tamper_model.py)
+scikit-learn>=1.3.0
+
 # Utilities
 scipy>=1.11.0
 scikit-image>=0.21.0

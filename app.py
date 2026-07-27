@@ -34,6 +34,7 @@ from modules.visualization    import (
     draw_suspicious_boxes,
     draw_copy_move_lines,
     draw_ocr_boxes,
+    draw_forensic_highlight,
     colorize_single_map,
     make_score_radar_chart,
     bgr_to_rgb,
@@ -116,6 +117,24 @@ st.markdown("""
     border-left: 3px solid #6366f1;
     padding-left: 0.75rem;
     margin: 1.5rem 0 0.75rem;
+  }
+
+  /* ── Forensic highlight section ── */
+  .forensic-highlight-banner {
+    background: linear-gradient(135deg, #1a0a0a 0%, #200d0d 100%);
+    border: 1px solid #5a1515;
+    border-left: 5px solid #f43f5e;
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .forensic-highlight-title {
+    font-size: 1.15rem; font-weight: 700;
+    color: #f87171;
+    margin: 0 0 0.25rem 0;
+  }
+  .forensic-highlight-sub {
+    color: #9ca3af; font-size: 0.85rem; margin: 0;
   }
 
   /* ── Finding cards ── */
@@ -249,7 +268,7 @@ with st.sidebar:
     st.markdown("---")
     st.markdown(
         "<div style='color:#4a5180;font-size:0.75rem;'>"
-        "Visual Forensics AI v1.0<br>Hackathon MVP Edition"
+        "Visual Forensics AI v1.1<br>Complete Edition"
         "</div>",
         unsafe_allow_html=True
     )
@@ -285,8 +304,8 @@ st.markdown("<br>", unsafe_allow_html=True)
 # ─────────────────────────────────────────────────────────────────────────────
 uploaded = st.file_uploader(
     "Upload a document image",
-    type=["jpg", "jpeg", "png"],
-    help="Supported formats: JPG, JPEG, PNG. Best results on scanned documents, certificates, invoices, receipts.",
+    type=["jpg", "jpeg", "png", "tiff", "tif", "bmp", "webp", "gif", "ico", "dib", "pgm", "ppm", "pnm"],
+    help="Supported formats: JPG, JPEG, PNG, TIFF, BMP, WEBP, GIF and more. Best results on scanned documents, certificates, invoices, receipts.",
 )
 
 if uploaded is None:
@@ -300,7 +319,7 @@ if uploaded is None:
         Upload a document image to begin forensic analysis
       </div>
       <div style="font-size:0.85rem;">
-        Supported: Certificates · Invoices · Receipts · Academic Records · ID Documents
+        Supported: JPG · PNG · TIFF · BMP · WEBP · GIF · and all common image formats
       </div>
     </div>
     """, unsafe_allow_html=True)
@@ -454,6 +473,85 @@ st.markdown(
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
+# ── 🎯 FORENSIC CRIME REGION HIGHLIGHT  (primary feature) ────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+st.markdown("<br>", unsafe_allow_html=True)
+st.markdown("""
+<div class="forensic-highlight-banner">
+  <div class="forensic-highlight-title">🎯 Forensic Crime Region Highlight</div>
+  <div class="forensic-highlight-sub">
+    Doubtable / suspicious regions marked directly on the original document image.
+    Color coding: 🔴 High (≥65%) &nbsp; 🟠 Medium (40–65%) &nbsp; 🟡 Low (&lt;40%)
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
+orig_rgb = bgr_to_rgb(preprocessed["original"])
+
+if not fusion["suspicious_regions"]:
+    # No suspicious regions — show clean image with green "CLEAR" banner
+    clean_img = preprocessed["original"].copy()
+    h_ci, w_ci = clean_img.shape[:2]
+    cv2.rectangle(clean_img, (0, h_ci - 36), (w_ci, h_ci), (0, 30, 0), -1)
+    cv2.rectangle(clean_img, (0, h_ci - 36), (w_ci, h_ci), (0, 180, 80), 2)
+    txt = f"Visual Forensics AI  |  NO SUSPICIOUS REGIONS DETECTED  |  Score: {overall_score*100:.1f}%"
+    tscale = min(0.5, w_ci / 1000)
+    (tw, th), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_SIMPLEX, tscale, 1)
+    cv2.putText(clean_img, txt, (max(6, (w_ci - tw)//2), h_ci - 36 + th + 6),
+                cv2.FONT_HERSHEY_SIMPLEX, tscale, (0, 200, 100), 1, cv2.LINE_AA)
+
+    col_l, col_r = st.columns(2)
+    with col_l:
+        st.image(orig_rgb, caption="Original document", use_container_width=True)
+    with col_r:
+        st.image(bgr_to_rgb(clean_img),
+                 caption="✅ Forensic scan — No suspicious regions",
+                 use_container_width=True)
+    st.success(f"**No suspicious crime regions detected.** Overall suspicion score: **{overall_score*100:.1f}%**")
+else:
+    # Generate the annotated forensic highlight image
+    forensic_highlighted = draw_forensic_highlight(
+        preprocessed["original"],
+        fusion["suspicious_regions"],
+        fusion["final_map"],
+        overall_score,
+        verdict,
+    )
+    forensic_highlighted_rgb = bgr_to_rgb(forensic_highlighted)
+
+    col_orig, col_highlight = st.columns(2)
+    with col_orig:
+        st.image(orig_rgb,
+                 caption="Original document (unmodified)",
+                 use_container_width=True)
+    with col_highlight:
+        st.image(forensic_highlighted_rgb,
+                 caption=f"🔍 Forensic Crime Regions — {len(fusion['suspicious_regions'])} suspicious zone(s) detected",
+                 use_container_width=True)
+
+    # ── Quick region summary cards ────────────────────────────────────────────
+    st.markdown("**Detected Suspicious Zones:**")
+    region_cols = st.columns(min(len(fusion["suspicious_regions"]), 4))
+    for idx, region in enumerate(fusion["suspicious_regions"][:4]):
+        x, y, w, h = region["bbox"]
+        rscore = region["score"]
+        rcls   = "high" if rscore >= 0.65 else ("warn" if rscore >= 0.40 else "safe")
+        rcolor = "#f43f5e" if rscore >= 0.65 else ("#fb923c" if rscore >= 0.40 else "#34d399")
+        findings_brief = region["findings"][0] if region["findings"] else "Multi-layer anomaly"
+        with region_cols[idx % 4]:
+            st.markdown(f"""
+<div class="finding-card {rcls}" style="text-align:center;">
+  <div style="font-size:1.4rem;font-weight:700;color:{rcolor};">{rscore*100:.1f}%</div>
+  <div class="finding-header">Region {idx+1}</div>
+  <div class="finding-item">📍 ({x},{y}) — {w}×{h}px</div>
+  <div class="finding-item" style="font-size:0.75rem;">{findings_brief[:50]}</div>
+</div>""", unsafe_allow_html=True)
+
+    if len(fusion["suspicious_regions"]) > 4:
+        st.caption(f"+ {len(fusion['suspicious_regions']) - 4} more region(s) — see Full Report tab")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # ── Main visualization tabs ────────────────────────────────────────────────────
 # ─────────────────────────────────────────────────────────────────────────────
 st.markdown("<div class='section-title'>Forensic Analysis Layers</div>", unsafe_allow_html=True)
@@ -468,8 +566,6 @@ tab_orig, tab_ocr, tab_copy, tab_ela, tab_noise, tab_deep, tab_final, tab_report
     " Final Map",
     " Report",
 ])
-
-orig_rgb = bgr_to_rgb(preprocessed["original"])
 
 # ── Tab: Original ─────────────────────────────────────────────────────────────
 with tab_orig:
@@ -508,7 +604,7 @@ with tab_ocr:
                 "Text"   : det.get("text", ""),
                 "OCR Confidence": f"{det.get('conf', 0):.2f}",
                 "Anomaly Score" : f"{det.get('anomaly', 0):.3f}",
-                "Status"        : " Suspicious" if det.get("anomaly", 0) >= 0.40 else " Normal",
+                "Status"        : "⚠️ Suspicious" if det.get("anomaly", 0) >= 0.40 else "✅ Normal",
             })
         st.table(rows)
 
@@ -576,7 +672,13 @@ with tab_deep:
     st.markdown(f"**Method:** `{method}`")
     st.markdown(f"**Deep-learning score:** `{deep_result['score']:.3f}`")
 
-    if method == "ResNet34_PCA":
+    if method == "Supervised_TamperSegNet":
+        st.markdown(
+            "Supervised UNet-style TamperSegNet (ResNet18 backbone) was used. "
+            "Pre-trained weights from `models/deep_tamper_model.pth` were loaded. "
+            "The network outputs a per-pixel tamper probability map."
+        )
+    elif method == "ResNet34_PCA":
         st.markdown(
             "Pretrained ResNet34 (ImageNet) features are extracted from overlapping patches. "
             "PCA reconstruction error identifies patches that deviate from the document's "
