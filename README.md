@@ -1,4 +1,4 @@
-# 🔍 Visual Forensics AI
+# Visual Forensics AI
 
 **Multi-Layer Document Tampering Detection & Localization**
 
@@ -6,7 +6,7 @@ An AI-powered visual forensics system that analyzes uploaded document images and
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Install dependencies
 
@@ -27,7 +27,7 @@ Then open `http://localhost:8501` in your browser.
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 visual-forensics-ai/
@@ -50,7 +50,7 @@ visual-forensics-ai/
 
 ---
 
-## 🔬 Forensic Modules
+## Forensic Modules
 
 ### 1. Image Preprocessing (`preprocessing.py`)
 - **Purpose:** Create standardized representations for all forensic modules.
@@ -90,7 +90,7 @@ visual-forensics-ai/
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 All parameters are adjustable via the **Streamlit sidebar**:
 
@@ -107,7 +107,7 @@ Individual modules can be **enabled/disabled** independently.
 
 ---
 
-## 📊 Output
+## Output
 
 The application provides:
 
@@ -122,7 +122,7 @@ The application provides:
 
 ---
 
-## ⚠️ Forensic Disclaimer
+## Forensic Disclaimer
 
 All results are expressed as **potential forensic anomalies**. This system does not definitively prove that a document is authentic or forged. Results should be treated as investigative evidence requiring review by a qualified forensic expert.
 
@@ -130,7 +130,7 @@ Terms like *"suspicious," "potentially manipulated,"* and *"forensic anomaly"* i
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Component | Library |
 |---|---|
@@ -142,3 +142,19 @@ Terms like *"suspicious," "potentially manipulated,"* and *"forensic anomaly"* i
 | Dimensionality Reduction | scikit-learn PCA |
 | Image I/O | Pillow |
 | Visualization | Matplotlib |
+
+OUTPUT IMAGES :
+--------------
+
+<img width="1919" height="899" alt="image" src="https://github.com/user-attachments/assets/909cff7e-192d-48d5-9e61-49f1db73cc07" />
+<img width="1919" height="791" alt="image" src="https://github.com/user-attachments/assets/dee4bb40-2751-4f73-a844-abd2ef22e467" />
+<img width="1426" height="305" alt="image" src="https://github.com/user-attachments/assets/9da2da32-b9e2-4b93-afd2-fe74455b026e" />
+<img width="1440" height="746" alt="image" src="https://github.com/user-attachments/assets/4b29748b-71c3-4d5d-a521-2d3d05d30317" />
+<img width="1337" height="880" alt="image" src="https://github.com/user-attachments/assets/ff3cf6e2-a768-4df7-8490-7bf434c14b89" />
+<img width="1338" height="480" alt="image" src="https://github.com/user-attachments/assets/addccea5-b6cd-4973-8337-d4bcfd18aaf0" />
+<img width="1344" height="482" alt="image" src="https://github.com/user-attachments/assets/031b6baa-c426-450d-b93b-a36a2ae9868d" />
+<img width="1343" height="899" alt="image" src="https://github.com/user-attachments/assets/a9e45a8f-5c3a-45cf-8718-f82cc0afb344" />
+<img width="1343" height="589" alt="image" src="https://github.com/user-attachments/assets/310c1df9-a49f-4425-9b41-20317c224ef7" />
+<img width="1351" height="534" alt="image" src="https://github.com/user-attachments/assets/54f44b84-ba0d-4c48-a0ba-d38aaf88b9b7" />
+
+
