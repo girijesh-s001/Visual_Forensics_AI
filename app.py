@@ -19,7 +19,7 @@ import numpy as np
 import streamlit as st
 from PIL import Image, UnidentifiedImageError
 
-# ── Add project root to path ──────────────────────────────────────────────────
+#  Add project root to path 
 sys.path.insert(0, os.path.dirname(__file__))
 
 from modules.preprocessing    import preprocess_image
@@ -40,22 +40,22 @@ from modules.visualization    import (
     bgr_to_rgb,
 )
 
-# ── Logging ───────────────────────────────────────────────────────────────────
+#  Logging 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# ── Page config ───────────────────────────────────────────────────────────────
+#  Page config 
 st.set_page_config(
     page_title="Visual Forensics AI",
-    page_icon="🔍",
+    page_icon="",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# ── Custom CSS ────────────────────────────────────────────────────────────────
+#  Custom CSS 
 st.markdown("""
 <style>
-  /* ── Global ── */
+  /*  Global  */
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
   html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
@@ -64,7 +64,7 @@ st.markdown("""
     background: linear-gradient(135deg, #0a0c14 0%, #0f1117 50%, #0d1020 100%);
   }
 
-  /* ── Hero banner ── */
+  /*  Hero banner  */
   .hero {
     background: linear-gradient(135deg, #1a1f35 0%, #141824 100%);
     border: 1px solid #2a3150;
@@ -90,7 +90,7 @@ st.markdown("""
     color: #8892a4; font-size: 0.95rem; margin: 0;
   }
 
-  /* ── Metric cards ── */
+  /*  Metric cards  */
   .metric-card {
     background: linear-gradient(135deg, #1a1f35, #161b2e);
     border: 1px solid #2a3150;
@@ -111,7 +111,7 @@ st.markdown("""
   }
   .metric-label { color: #8892a4; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
 
-  /* ── Section headings ── */
+  /*  Section headings  */
   .section-title {
     font-size: 1.1rem; font-weight: 600; color: #c4cae0;
     border-left: 3px solid #6366f1;
@@ -119,7 +119,7 @@ st.markdown("""
     margin: 1.5rem 0 0.75rem;
   }
 
-  /* ── Forensic highlight section ── */
+  /*  Forensic highlight section  */
   .forensic-highlight-banner {
     background: linear-gradient(135deg, #1a0a0a 0%, #200d0d 100%);
     border: 1px solid #5a1515;
@@ -137,7 +137,7 @@ st.markdown("""
     color: #9ca3af; font-size: 0.85rem; margin: 0;
   }
 
-  /* ── Finding cards ── */
+  /*  Finding cards  */
   .finding-card {
     background: #141824;
     border: 1px solid #2a3150;
@@ -151,10 +151,10 @@ st.markdown("""
   .finding-header { font-weight: 600; color: #e2e8f0; font-size: 0.95rem; margin-bottom: 0.3rem; }
   .finding-item   { color: #94a3b8; font-size: 0.85rem; margin: 0.15rem 0; }
 
-  /* ── Sidebar ── */
+  /*  Sidebar  */
   [data-testid="stSidebar"] { background: #0d1020 !important; }
 
-  /* ── Tab styling ── */
+  /*  Tab styling  */
   .stTabs [data-baseweb="tab-list"] { background: #0f1117; border-radius: 8px; padding: 4px; gap: 4px; }
   .stTabs [data-baseweb="tab"] {
     background: transparent; color: #8892a4;
@@ -162,10 +162,10 @@ st.markdown("""
   }
   .stTabs [aria-selected="true"] { background: #1a1f35 !important; color: #c4cae0 !important; }
 
-  /* ── Progress bar ── */
+  /*  Progress bar  */
   .stProgress > div > div { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
 
-  /* ── Info / warning boxes ── */
+  /*  Info / warning boxes  */
   .disclaimer {
     background: rgba(251,146,60,0.08);
     border: 1px solid rgba(251,146,60,0.3);
@@ -178,9 +178,9 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── Helper: load image from upload ──────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#  Helper: load image from upload 
+# 
 def load_image(uploaded_file):
     """
     Convert a Streamlit UploadedFile → BGR numpy array.
@@ -217,9 +217,9 @@ def load_image(uploaded_file):
         return None
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── Suspicion score → verdict ──────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#  Suspicion score → verdict 
+# 
 def score_verdict(score: float):
     if score >= 0.65:
         return "HIGH SUSPICION", "high", "#f43f5e"
@@ -229,9 +229,9 @@ def score_verdict(score: float):
         return "LOW SUSPICION", "low", "#34d399"
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── Sidebar: configuration ────────────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#  Sidebar: configuration 
+# 
 with st.sidebar:
     st.markdown("## Configuration")
     st.markdown("---")
@@ -239,11 +239,11 @@ with st.sidebar:
     st.markdown("### Fusion Weights")
     st.caption("These weights control how much each forensic layer influences the final score.")
 
-    w_ocr   = st.slider(" OCR Consistency",   0.0, 1.0, DEFAULT_WEIGHTS["ocr"],   0.05)
-    w_copy  = st.slider(" Copy-Move",          0.0, 1.0, DEFAULT_WEIGHTS["copy"],  0.05)
-    w_ela   = st.slider(" Compression (ELA)", 0.0, 1.0, DEFAULT_WEIGHTS["ela"],   0.05)
-    w_noise = st.slider(" Noise / Edges",      0.0, 1.0, DEFAULT_WEIGHTS["noise"], 0.05)
-    w_deep  = st.slider(" Deep Learning",      0.0, 1.0, DEFAULT_WEIGHTS["deep"],  0.05)
+    w_ocr   = st.slider("OCR Consistency",   0.0, 1.0, DEFAULT_WEIGHTS["ocr"],   0.05)
+    w_copy  = st.slider("Copy-Move",          0.0, 1.0, DEFAULT_WEIGHTS["copy"],  0.05)
+    w_ela   = st.slider("Compression (ELA)", 0.0, 1.0, DEFAULT_WEIGHTS["ela"],   0.05)
+    w_noise = st.slider("Noise / Edges",      0.0, 1.0, DEFAULT_WEIGHTS["noise"], 0.05)
+    w_deep  = st.slider("Deep Learning",      0.0, 1.0, DEFAULT_WEIGHTS["deep"],  0.05)
 
     total_w = w_ocr + w_copy + w_ela + w_noise + w_deep
     if abs(total_w - 1.0) > 0.01:
@@ -274,9 +274,9 @@ with st.sidebar:
     )
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── Hero Banner ───────────────────────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#  Hero Banner 
+# 
 st.markdown("""
 <div class="hero">
   <div class="hero-title">Visual Forensics AI</div>
@@ -299,9 +299,9 @@ st.markdown("""
 st.markdown("<br>", unsafe_allow_html=True)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── File upload ───────────────────────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#  File upload 
+# 
 uploaded = st.file_uploader(
     "Upload a document image",
     type=["jpg", "jpeg", "png", "tiff", "tif", "bmp", "webp", "gif", "ico", "dib", "pgm", "ppm", "pnm"],
@@ -326,31 +326,31 @@ if uploaded is None:
     st.stop()
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── Analysis Pipeline ────────────────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#  Analysis Pipeline 
+# 
 image_bgr = load_image(uploaded)
 
 if image_bgr is None:
     st.error(
-        "⚠️ Couldn't read that file as an image. "
+        " Couldn't read that file as an image. "
         "Please make sure it's a valid, non-empty JPG or PNG and try uploading it again."
     )
     st.stop()
 
-with st.spinner(" Running forensic analysis pipeline…"):
+with st.spinner("Running forensic analysis pipeline…"):
     t0 = time.time()
 
-    # ── Progress tracker ─────────────────────────────────────────────────────
+    #  Progress tracker 
     prog_bar = st.progress(0, text="Preprocessing image…")
 
     # Step 1: Preprocessing — reduced to 640px for speed (O(n^2) improvement)
     preprocessed = preprocess_image(image_bgr, target_size=(640, 640))
-    prog_bar.progress(12, text="Preprocessing complete ✓")
+    prog_bar.progress(12, text="Preprocessing complete ")
 
     H, W = preprocessed["gray"].shape
 
-    # ── Disabled stubs (zero-cost placeholders) ───────────────────────────────
+    #  Disabled stubs (zero-cost placeholders) 
     def _stub_ocr():
         return {"anomaly_map": np.zeros((H, W), dtype=np.float32),
                 "score": 0.0, "detections": [], "suspicious_boxes": [], "engine": "disabled"}
@@ -372,7 +372,7 @@ with st.spinner(" Running forensic analysis pipeline…"):
     _stubs = {"ocr": _stub_ocr, "copy": _stub_copy,
               "ela": _stub_ela, "noise": _stub_noise, "deep": _stub_deep}
 
-    # ── Build callable tasks ──────────────────────────────────────────────────
+    #  Build callable tasks 
     p = preprocessed   # closure capture
     tasks = {
         "ocr"  : (lambda: run_ocr_forensics(p))   if enable_ocr   else _stub_ocr,
@@ -382,7 +382,7 @@ with st.spinner(" Running forensic analysis pipeline…"):
         "deep" : (lambda: run_deep_tamper(p))      if enable_deep  else _stub_deep,
     }
 
-    # ── Run all 5 modules in parallel ────────────────────────────────────────
+    #  Run all 5 modules in parallel 
     prog_bar.progress(18, text="Running all forensic modules in parallel…")
     results = {}
     with ThreadPoolExecutor(max_workers=5) as _pool:
@@ -397,7 +397,7 @@ with st.spinner(" Running forensic analysis pipeline…"):
                 results[name] = _stubs[name]()
             done_count += 1
             prog_bar.progress(18 + int(done_count * 15),
-                              text=f"✓ {done_count}/5 modules complete")
+                              text=f" {done_count}/5 modules complete")
 
     ocr_result   = results["ocr"]
     copy_result  = results["copy"]
@@ -429,14 +429,14 @@ with st.spinner(" Running forensic analysis pipeline…"):
         threshold    = threshold,
     )
     elapsed = time.time() - t0
-    prog_bar.progress(100, text=f" Analysis complete in {elapsed:.1f}s")
+    prog_bar.progress(100, text=f"Analysis complete in {elapsed:.1f}s")
 
 overall_score = fusion["overall_score"]
 verdict, severity, verdict_color = score_verdict(overall_score)
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── Overall verdict banner ────────────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#  Overall verdict banner 
+# 
 st.markdown("<div class='section-title'>Forensic Verdict</div>", unsafe_allow_html=True)
 
 c1, c2, c3, c4 = st.columns(4)
@@ -472,16 +472,16 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── 🎯 FORENSIC CRIME REGION HIGHLIGHT  (primary feature) ────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#   FORENSIC CRIME REGION HIGHLIGHT  (primary feature) 
+# 
 st.markdown("<br>", unsafe_allow_html=True)
 st.markdown("""
 <div class="forensic-highlight-banner">
-  <div class="forensic-highlight-title">🎯 Forensic Crime Region Highlight</div>
+  <div class="forensic-highlight-title"> Forensic Crime Region Highlight</div>
   <div class="forensic-highlight-sub">
     Doubtable / suspicious regions marked directly on the original document image.
-    Color coding: 🔴 High (≥65%) &nbsp; 🟠 Medium (40–65%) &nbsp; 🟡 Low (&lt;40%)
+    Color coding:  High (≥65%) &nbsp;  Medium (40–65%) &nbsp;  Low (&lt;40%)
   </div>
 </div>
 """, unsafe_allow_html=True)
@@ -505,7 +505,7 @@ if not fusion["suspicious_regions"]:
         st.image(orig_rgb, caption="Original document", use_container_width=True)
     with col_r:
         st.image(bgr_to_rgb(clean_img),
-                 caption="✅ Forensic scan — No suspicious regions",
+                 caption=" Forensic scan — No suspicious regions",
                  use_container_width=True)
     st.success(f"**No suspicious crime regions detected.** Overall suspicion score: **{overall_score*100:.1f}%**")
 else:
@@ -526,10 +526,10 @@ else:
                  use_container_width=True)
     with col_highlight:
         st.image(forensic_highlighted_rgb,
-                 caption=f"🔍 Forensic Crime Regions — {len(fusion['suspicious_regions'])} suspicious zone(s) detected",
+                 caption=f" Forensic Crime Regions — {len(fusion['suspicious_regions'])} suspicious zone(s) detected",
                  use_container_width=True)
 
-    # ── Quick region summary cards ────────────────────────────────────────────
+    #  Quick region summary cards 
     st.markdown("**Detected Suspicious Zones:**")
     region_cols = st.columns(min(len(fusion["suspicious_regions"]), 4))
     for idx, region in enumerate(fusion["suspicious_regions"][:4]):
@@ -543,7 +543,7 @@ else:
 <div class="finding-card {rcls}" style="text-align:center;">
   <div style="font-size:1.4rem;font-weight:700;color:{rcolor};">{rscore*100:.1f}%</div>
   <div class="finding-header">Region {idx+1}</div>
-  <div class="finding-item">📍 ({x},{y}) — {w}×{h}px</div>
+  <div class="finding-item"> ({x},{y}) — {w}×{h}px</div>
   <div class="finding-item" style="font-size:0.75rem;">{findings_brief[:50]}</div>
 </div>""", unsafe_allow_html=True)
 
@@ -551,9 +551,9 @@ else:
         st.caption(f"+ {len(fusion['suspicious_regions']) - 4} more region(s) — see Full Report tab")
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ── Main visualization tabs ────────────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
+# 
+#  Main visualization tabs 
+# 
 st.markdown("<div class='section-title'>Forensic Analysis Layers</div>", unsafe_allow_html=True)
 
 tab_orig, tab_ocr, tab_copy, tab_ela, tab_noise, tab_deep, tab_final, tab_report = st.tabs([
@@ -567,7 +567,7 @@ tab_orig, tab_ocr, tab_copy, tab_ela, tab_noise, tab_deep, tab_final, tab_report
     " Report",
 ])
 
-# ── Tab: Original ─────────────────────────────────────────────────────────────
+#  Tab: Original 
 with tab_orig:
     st.image(orig_rgb, caption="Original document (preprocessed / resized)", use_container_width=True)
     h_orig, w_orig = preprocessed["original"].shape[:2]
@@ -580,7 +580,7 @@ with tab_orig:
         st.image(preprocessed["edges"], caption="Canny edge map",
                  use_container_width=True, clamp=True)
 
-# ── Tab: OCR ──────────────────────────────────────────────────────────────────
+#  Tab: OCR 
 with tab_ocr:
     st.markdown(f"**OCR Engine used:** {ocr_result['engine']}")
     st.markdown(f"**Text regions detected:** {len(ocr_result['detections'])}")
@@ -604,11 +604,11 @@ with tab_ocr:
                 "Text"   : det.get("text", ""),
                 "OCR Confidence": f"{det.get('conf', 0):.2f}",
                 "Anomaly Score" : f"{det.get('anomaly', 0):.3f}",
-                "Status"        : "⚠️ Suspicious" if det.get("anomaly", 0) >= 0.40 else "✅ Normal",
+                "Status"        : " Suspicious" if det.get("anomaly", 0) >= 0.40 else " Normal",
             })
         st.table(rows)
 
-# ── Tab: Copy-Move ────────────────────────────────────────────────────────────
+#  Tab: Copy-Move 
 with tab_copy:
     st.markdown(f"**RANSAC inliers:** {copy_result['n_inliers']}")
     st.markdown(f"**Copy-move score:** `{copy_result['score']:.3f}`")
@@ -627,7 +627,7 @@ with tab_copy:
     else:
         st.success("No significant copy-move patterns detected.")
 
-# ── Tab: ELA ──────────────────────────────────────────────────────────────────
+#  Tab: ELA 
 with tab_ela:
     st.markdown(f"**ELA anomaly score:** `{ela_result['score']:.3f}`")
     st.markdown(
@@ -643,7 +643,7 @@ with tab_ela:
                                             alpha=0.6, colormap=cv2.COLORMAP_INFERNO)
         st.image(bgr_to_rgb(ela_overlay), caption="ELA anomaly overlay", use_container_width=True)
 
-# ── Tab: Noise ────────────────────────────────────────────────────────────────
+#  Tab: Noise 
 with tab_noise:
     st.markdown(f"**Noise anomaly score:** `{noise_result['score']:.3f}`")
     st.markdown(
@@ -666,7 +666,7 @@ with tab_noise:
     st.image(colorize_single_map(noise_result["anomaly_map"], cv2.COLORMAP_HOT),
              caption="Combined noise & edge inconsistency map", use_container_width=True)
 
-# ── Tab: Deep Learning ────────────────────────────────────────────────────────
+#  Tab: Deep Learning 
 with tab_deep:
     method = deep_result.get("method", "unknown")
     st.markdown(f"**Method:** `{method}`")
@@ -699,7 +699,7 @@ with tab_deep:
                                            alpha=0.55, colormap=cv2.COLORMAP_VIRIDIS)
         st.image(bgr_to_rgb(dl_overlay), caption="Deep-learning overlay", use_container_width=True)
 
-# ── Tab: Final Map ────────────────────────────────────────────────────────────
+#  Tab: Final Map 
 with tab_final:
     st.markdown(f"**Fusion threshold:** `{threshold}`")
     st.markdown(f"**Overall suspicion score:** `{overall_score:.3f}` → {verdict}")
@@ -714,11 +714,11 @@ with tab_final:
             # Per-module score bars
             st.markdown("**Per-module contribution:**")
             module_names = {
-                "ocr": "🔤 OCR Forensics",
-                "copy": "📋 Copy-Move",
-                "ela": "🗜️ ELA",
-                "noise": "📡 Noise Analysis",
-                "deep": "🧠 Deep Learning",
+                "ocr": " OCR Forensics",
+                "copy": " Copy-Move",
+                "ela": " ELA",
+                "noise": " Noise Analysis",
+                "deep": " Deep Learning",
             }
             for k, name in module_names.items():
                 s = fusion["score_breakdown"].get(k, 0)
@@ -748,10 +748,10 @@ with tab_final:
                  caption=f"Binary suspicion mask (threshold={threshold})",
                  use_container_width=True, clamp=True)
 
-# ── Tab: Report ───────────────────────────────────────────────────────────────
+#  Tab: Report 
 with tab_report:
     st.markdown(f"""
-## 📋 Forensic Report
+##  Forensic Report
 
 | Field | Value |
 |---|---|
@@ -771,11 +771,11 @@ with tab_report:
 
 | Module | Score | Weight |
 |---|---|---|
-| 🔤 OCR Forensics | {fusion['score_breakdown']['ocr']:.3f} | {fusion['weights']['ocr']:.2f} |
-| 📋 Copy-Move Detection | {fusion['score_breakdown']['copy']:.3f} | {fusion['weights']['copy']:.2f} |
-| 🗜️ ELA (Compression) | {fusion['score_breakdown']['ela']:.3f} | {fusion['weights']['ela']:.2f} |
-| 📡 Noise Analysis | {fusion['score_breakdown']['noise']:.3f} | {fusion['weights']['noise']:.2f} |
-| 🧠 Deep Learning | {fusion['score_breakdown']['deep']:.3f} | {fusion['weights']['deep']:.2f} |
+|  OCR Forensics | {fusion['score_breakdown']['ocr']:.3f} | {fusion['weights']['ocr']:.2f} |
+|  Copy-Move Detection | {fusion['score_breakdown']['copy']:.3f} | {fusion['weights']['copy']:.2f} |
+|  ELA (Compression) | {fusion['score_breakdown']['ela']:.3f} | {fusion['weights']['ela']:.2f} |
+|  Noise Analysis | {fusion['score_breakdown']['noise']:.3f} | {fusion['weights']['noise']:.2f} |
+|  Deep Learning | {fusion['score_breakdown']['deep']:.3f} | {fusion['weights']['deep']:.2f} |
 
 ---
 
@@ -785,7 +785,7 @@ with tab_report:
     if not fusion["suspicious_regions"]:
         st.markdown("""
 <div class="finding-card safe">
-  <div class="finding-header">✅ No suspicious regions detected</div>
+  <div class="finding-header"> No suspicious regions detected</div>
   <div class="finding-item">No regions exceeded the configured suspicion threshold across all forensic layers.</div>
 </div>
 """, unsafe_allow_html=True)
@@ -809,7 +809,7 @@ with tab_report:
 
     st.markdown("---")
     st.markdown("""
-### ⚠️ Forensic Disclaimer
+###  Forensic Disclaimer
 
 All findings in this report are expressed as **potential forensic anomalies**.
 Terms such as *"suspicious," "potentially manipulated,"* and *"forensic anomaly"*
@@ -834,7 +834,7 @@ Suspicious Regions: {len(fusion['suspicious_regions'])}
 Analysis Time: {elapsed:.1f}s
 
 PER-MODULE SCORES
-{'─'*40}
+{''*40}
 OCR Forensics:    {fusion['score_breakdown']['ocr']:.3f}
 Copy-Move:        {fusion['score_breakdown']['copy']:.3f}
 ELA:              {fusion['score_breakdown']['ela']:.3f}
@@ -842,7 +842,7 @@ Noise Analysis:   {fusion['score_breakdown']['noise']:.3f}
 Deep Learning:    {fusion['score_breakdown']['deep']:.3f}
 
 SUSPICIOUS REGIONS
-{'─'*40}
+{''*40}
 """
     for i, region in enumerate(fusion["suspicious_regions"]):
         x, y, w, h = region["bbox"]
@@ -853,7 +853,7 @@ SUSPICIOUS REGIONS
     report_txt += f"\n{'='*50}\nDISCLAIMER: Forensic evidence only. Not conclusive proof.\n"
 
     st.download_button(
-        "⬇️ Download Forensic Report (.txt)",
+        " Download Forensic Report (.txt)",
         data=report_txt,
         file_name=f"forensic_report_{uploaded.name.split('.')[0]}.txt",
         mime="text/plain",

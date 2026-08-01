@@ -1,4 +1,4 @@
-# 🔍 Visual Forensics AI
+# Visual Forensics AI
 
 **Multi-Layer Document Tampering Detection & Localization**
 
@@ -6,7 +6,7 @@ An AI-powered visual forensics system that analyzes uploaded document images and
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Install dependencies
 
@@ -27,30 +27,30 @@ Then open `http://localhost:8501` in your browser.
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 visual-forensics-ai/
-│
-├── app.py                      # Streamlit web application
-├── requirements.txt            # Python dependencies
-├── README.md
-│
-└── modules/
-    ├── __init__.py
-    ├── preprocessing.py        # Image preprocessing pipeline
-    ├── ocr_forensics.py        # OCR-based text consistency analysis
-    ├── copy_move.py            # Copy-move forgery detection (ORB + RANSAC)
-    ├── ela_analysis.py         # Error Level Analysis (JPEG compression)
-    ├── noise_analysis.py       # Noise & edge inconsistency analysis
-    ├── deep_tamper_model.py    # Deep learning tamper localization
-    ├── score_fusion.py         # Multi-layer score fusion
-    └── visualization.py        # Heatmaps, overlays, bounding boxes
+
+ app.py                      # Streamlit web application
+ requirements.txt            # Python dependencies
+ README.md
+
+ modules/
+     __init__.py
+     preprocessing.py        # Image preprocessing pipeline
+     ocr_forensics.py        # OCR-based text consistency analysis
+     copy_move.py            # Copy-move forgery detection (ORB + RANSAC)
+     ela_analysis.py         # Error Level Analysis (JPEG compression)
+     noise_analysis.py       # Noise & edge inconsistency analysis
+     deep_tamper_model.py    # Deep learning tamper localization
+     score_fusion.py         # Multi-layer score fusion
+     visualization.py        # Heatmaps, overlays, bounding boxes
 ```
 
 ---
 
-## 🔬 Forensic Modules
+## Forensic Modules
 
 ### 1. Image Preprocessing (`preprocessing.py`)
 - **Purpose:** Create standardized representations for all forensic modules.
@@ -90,7 +90,7 @@ visual-forensics-ai/
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 All parameters are adjustable via the **Streamlit sidebar**:
 
@@ -107,7 +107,7 @@ Individual modules can be **enabled/disabled** independently.
 
 ---
 
-## 📊 Output
+## Output
 
 The application provides:
 
@@ -122,7 +122,7 @@ The application provides:
 
 ---
 
-## ⚠️ Forensic Disclaimer
+## Forensic Disclaimer
 
 All results are expressed as **potential forensic anomalies**. This system does not definitively prove that a document is authentic or forged. Results should be treated as investigative evidence requiring review by a qualified forensic expert.
 
@@ -130,7 +130,7 @@ Terms like *"suspicious," "potentially manipulated,"* and *"forensic anomaly"* i
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Component | Library |
 |---|---|
