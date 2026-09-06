@@ -1,11 +1,5 @@
-"""
-Visual Forensics AI - Multi-Layer Document Tampering Detection
-==============================================================
-Main Streamlit application.
-
-Run with:
-    streamlit run app.py
-"""
+# Visual Forensics AI — Streamlit app
+# Run with: streamlit run app.py
 
 import sys
 import os
@@ -19,7 +13,7 @@ import numpy as np
 import streamlit as st
 from PIL import Image, UnidentifiedImageError
 
-#  Add project root to path 
+# Add project root to path
 sys.path.insert(0, os.path.dirname(__file__))
 
 from modules.preprocessing    import preprocess_image
@@ -40,11 +34,10 @@ from modules.visualization    import (
     bgr_to_rgb,
 )
 
-#  Logging 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-#  Page config 
+# Page config
 st.set_page_config(
     page_title="Visual Forensics AI",
     page_icon="",
@@ -178,37 +171,20 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# 
-#  Helper: load image from upload 
-# 
+# Load image helper
 def load_image(uploaded_file):
-    """
-    Convert a Streamlit UploadedFile → BGR numpy array.
-
-    Returns None (instead of raising) if the file is missing, empty,
-    or not a valid image, so the caller can show a friendly message
-    instead of crashing with an unhandled traceback.
-    """
+    """Convert a Streamlit UploadedFile to a BGR numpy array. Returns None on failure."""
     if uploaded_file is None:
         return None
-
     try:
-        # UploadedFile is a BytesIO-like object. Reset its pointer first —
-        # if anything upstream (widgets, reruns, caching) already read from
-        # it, the cursor could be sitting at EOF, which yields an empty
-        # image or a confusing error instead of the real one.
         if hasattr(uploaded_file, "seek"):
             uploaded_file.seek(0)
-
         raw_bytes = uploaded_file.read() if hasattr(uploaded_file, "read") else uploaded_file
         if not raw_bytes:
             logger.warning("Uploaded file was empty.")
             return None
-
         pil_img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
-        arr_rgb = np.array(pil_img)
-        return cv2.cvtColor(arr_rgb, cv2.COLOR_RGB2BGR)
-
+        return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
     except UnidentifiedImageError:
         logger.error("Uploaded file is not a valid/readable image.")
         return None
@@ -216,10 +192,7 @@ def load_image(uploaded_file):
         logger.error(f"Unexpected error while loading image: {e}")
         return None
 
-
-# 
-#  Suspicion score → verdict 
-# 
+# Verdict helper
 def score_verdict(score: float):
     if score >= 0.65:
         return "HIGH SUSPICION", "high", "#f43f5e"
@@ -228,10 +201,7 @@ def score_verdict(score: float):
     else:
         return "LOW SUSPICION", "low", "#34d399"
 
-
-# 
-#  Sidebar: configuration 
-# 
+# Sidebar configuration
 with st.sidebar:
     st.markdown("## Configuration")
     st.markdown("---")
@@ -273,10 +243,7 @@ with st.sidebar:
         unsafe_allow_html=True
     )
 
-
-# 
-#  Hero Banner 
-# 
+# Hero banner
 st.markdown("""
 <div class="hero">
   <div class="hero-title">Visual Forensics AI</div>
@@ -298,10 +265,7 @@ st.markdown("""
 
 st.markdown("<br>", unsafe_allow_html=True)
 
-
-# 
-#  File upload 
-# 
+# File upload
 uploaded = st.file_uploader(
     "Upload a document image",
     type=["jpg", "jpeg", "png", "tiff", "tif", "bmp", "webp", "gif", "ico", "dib", "pgm", "ppm", "pnm"],
@@ -325,10 +289,7 @@ if uploaded is None:
     """, unsafe_allow_html=True)
     st.stop()
 
-
-# 
-#  Analysis Pipeline 
-# 
+# Analysis pipeline
 image_bgr = load_image(uploaded)
 
 if image_bgr is None:
@@ -434,9 +395,7 @@ with st.spinner("Running forensic analysis pipeline…"):
 overall_score = fusion["overall_score"]
 verdict, severity, verdict_color = score_verdict(overall_score)
 
-# 
-#  Overall verdict banner 
-# 
+# Overall verdict banner
 st.markdown("<div class='section-title'>Forensic Verdict</div>", unsafe_allow_html=True)
 
 c1, c2, c3, c4 = st.columns(4)
@@ -472,9 +431,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# 
-#   FORENSIC CRIME REGION HIGHLIGHT  (primary feature) 
-# 
+# Forensic crime region highlight
 st.markdown("<br>", unsafe_allow_html=True)
 st.markdown("""
 <div class="forensic-highlight-banner">
@@ -551,9 +508,7 @@ else:
         st.caption(f"+ {len(fusion['suspicious_regions']) - 4} more region(s) — see Full Report tab")
 
 
-# 
-#  Main visualization tabs 
-# 
+# Analysis layer tabs
 st.markdown("<div class='section-title'>Forensic Analysis Layers</div>", unsafe_allow_html=True)
 
 tab_orig, tab_ocr, tab_copy, tab_ela, tab_noise, tab_deep, tab_final, tab_report = st.tabs([

@@ -1,26 +1,13 @@
-"""
-Module: visualization.py
-Purpose: Generate all visual outputs for the forensic report.
-
-Provides functions to:
-  - Apply a colormap heatmap overlay on an image
-  - Draw bounding boxes with labels
-  - Draw copy-move match lines
-  - Compose a final annotated image
-  - Convert OpenCV BGR arrays to RGB for Streamlit display
-  - Draw forensic crime-region highlights on the original image
-"""
-
 import cv2
 import numpy as np
 import matplotlib
-matplotlib.use("Agg")   # Non-interactive backend
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 from typing import List, Tuple, Dict, Any, Optional
 
 
-# ── Color constants (BGR) ────────────────────────────────────────────────────
+# BGR color constants
 COLOR_RED    = (0,   0,   255)
 COLOR_ORANGE = (0,   165, 255)
 COLOR_YELLOW = (0,   255, 255)
@@ -341,22 +328,17 @@ def make_score_radar_chart(score_breakdown: Dict[str, float]) -> np.ndarray:
     fig.tight_layout()
     fig.canvas.draw()
 
-    # ── Fix: use buffer_rgba() for matplotlib 3.8+ compatibility ────────────
     try:
-        # Preferred: buffer_rgba() available since matplotlib 3.3
         buf = fig.canvas.buffer_rgba()
         w_px, h_px = fig.canvas.get_width_height()
         img_rgba = np.frombuffer(buf, dtype=np.uint8).reshape((h_px, w_px, 4))
-        # RGBA → RGB (drop alpha channel)
-        img_rgb = img_rgba[:, :, :3]
+        img_rgb  = img_rgba[:, :, :3]
     except AttributeError:
-        # Final fallback: tostring_rgb (available in older matplotlib)
         try:
             buf = fig.canvas.tostring_rgb()
             w_px, h_px = fig.canvas.get_width_height()
             img_rgb = np.frombuffer(buf, dtype=np.uint8).reshape((h_px, w_px, 3))
         except Exception:
-            # Last resort: return blank image
             img_rgb = np.zeros((400, 400, 3), dtype=np.uint8)
     finally:
         plt.close(fig)
